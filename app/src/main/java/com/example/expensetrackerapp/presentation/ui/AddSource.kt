@@ -1,0 +1,82 @@
+package com.example.expensetrackerapp.presentation.ui
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.example.expensetrackerapp.data.entities.Source
+import com.example.expensetrackerapp.presentation.viewmodel.SourceViewModel
+
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SourceScreen(
+    sourceViewModel: SourceViewModel,
+    modifier: Modifier = Modifier
+) {
+    val sources by sourceViewModel.getAllSources().collectAsState()
+
+    var sourceName by remember { mutableStateOf("") }
+
+    var isEdit: Source? by remember { mutableStateOf(null) }
+
+    Column(modifier = modifier.padding(16.dp)) {
+        OutlinedTextField(
+            value = sourceName,
+            onValueChange = { sourceName = it },
+            label = { Text("Source") },
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Button(
+            onClick = {
+                if(isEdit != null) {
+                    val editedSource = isEdit!!.copy(name = sourceName)
+                    sourceViewModel.updateSource(editedSource)
+                    isEdit = null
+                    sourceName = ""
+                }else {
+                    sourceViewModel.insertSource(Source(sourceName))
+                    sourceName = ""
+                }
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(if(isEdit == null) "Add Source" else "Update Source")
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        LazyColumn {
+            items(sources) { source ->
+                ItemCard(
+                    name = source.name,
+                    onEdit = {
+                        isEdit = source
+                        sourceName = source.name
+                    },
+                    onDelete = {
+                        sourceViewModel.deleteSource(source)
+                    }
+                )
+            }
+        }
+    }
+}
